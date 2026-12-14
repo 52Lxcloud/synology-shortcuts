@@ -1,0 +1,22 @@
+{
+  "manager.js": {
+    "SYNO.SDS.DesktopShortcuts.Application": {
+      "type": "app",
+      "title": "快捷入口",
+      "desc": "将 Web 应用添加到 DSM 主菜单和桌面",
+      "icon": "images/manager_{0}.png",
+      "appWindow": "SYNO.SDS.DesktopShortcuts.MainWindow",
+      "allowMultiInstance": false,
+      "allUsers": false,
+      "depend": [
+        "SYNO.SDS.DesktopShortcuts.MainWindow"
+      ]
+    },
+    "SYNO.SDS.DesktopShortcuts.MainWindow": {
+      "type": "lib",
+      "title": "快捷入口",
+      "icon": "images/manager_{0}.png"
+    }
+  },
+  ".url": {}
+}

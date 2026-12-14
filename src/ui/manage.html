@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>快捷入口</title>
+<style>
+  :root {
+    --fg: #111; --muted: #8a8a8a; --line: #e8e8e8; --soft: #f6f6f6; --bg: #fff; --danger: #c62828;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; padding: 32px 36px; background: var(--bg); color: var(--fg);
+    font: 13px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
+  h1 { font-size: 20px; font-weight: 600; letter-spacing: .02em; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0; }
+
+  .hbtns { display: flex; gap: 8px; flex: none; }
+  .btn { height: 34px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: transparent; transition: border-color .15s, background .15s; }
+  .btn:hover { border-color: var(--fg); }
+  .btn.solid { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+  .btn.solid:hover { opacity: .85; }
+  .btn:disabled { opacity: .4; cursor: default; }
+
+  [hidden] { display: none !important; }
+  .pending { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: -8px 0 20px; padding: 10px 10px 10px 16px; border: 1px solid var(--fg); border-radius: var(--radius); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .card {
+    display: flex; align-items: center; gap: 14px; padding: 14px 10px 14px 16px;
+    border: 1px solid var(--line); border-radius: var(--radius); transition: border-color .15s; cursor: pointer;
+  }
+  .card:hover, .card:focus-visible { border-color: var(--fg); outline: none; }
+  .card img { width: 44px; height: 44px; border-radius: 10px; flex: none; object-fit: contain; }
+  .card .meta { min-width: 0; flex: 1; }
+  .card .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .link { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .tag { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; font-size: 11px; font-weight: normal; color: var(--muted); }
+  .card .ops { display: flex; flex-direction: column; gap: 2px; flex: none; opacity: 0; transition: opacity .15s; }
+  .card:hover .ops, .card:focus-within .ops { opacity: 1; }
+  @media (hover: none) { .card .ops { opacity: 1; } }
+  .ops button { border: 0; background: var(--bg); padding: 2px 8px; border-radius: 6px; font-size: 12px; color: var(--muted); }
+  .ops button:hover { color: var(--fg); background: var(--soft); }
+  .ops button.danger:hover { color: var(--danger); }
+
+  .empty { grid-column: 1 / -1; padding: 64px 0; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius); }
+
+  /* dialog */
+  .mask { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; align-items: center; justify-content: center; padding: 24px; }
+  .mask.show { display: flex; }
+  form { width: 100%; max-width: 480px; max-height: 100%; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  form h2 { font-size: 16px; font-weight: 600; margin: 0; padding: 24px 28px 16px; }
+  .body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 28px 8px; scrollbar-width: thin; scrollbar-color: rgba(0,0,0,.2) transparent; }
+  .body::-webkit-scrollbar { width: 12px; }
+  .body::-webkit-scrollbar-track { background: transparent; }
+  .body::-webkit-scrollbar-thumb { background: rgba(0,0,0,.18); border: 4px solid transparent; border-radius: 999px; background-clip: padding-box; }
+  .body::-webkit-scrollbar-thumb:hover { background-color: rgba(0,0,0,.32); }
+  .field { margin-bottom: 16px; }
+  .field > label, .addr > div > label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  input[type=text], input[type=number] {
+    width: 100%; height: 36px; padding: 0 12px; font: inherit; color: var(--fg); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 8px; outline: none; transition: border-color .15s;
+  }
+  input:focus { border-color: var(--fg); }
+  .addr { display: grid; grid-template-columns: auto 110px minmax(0, 1fr); gap: 10px; }
+  input[type=number] { -moz-appearance: textfield; }
+  input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+  .seg { display: inline-flex; padding: 3px; background: var(--soft); border-radius: 999px; }
+  .seg label { position: relative; }
+  .seg input { position: absolute; opacity: 0; }
+  .seg span { display: block; padding: 4px 14px; border-radius: 999px; color: var(--muted); cursor: pointer; transition: background .15s, color .15s; }
+  .seg input:checked + span { background: var(--bg); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .seg input:focus-visible + span { outline: 1px solid var(--fg); }
+  .seg-field { display: flex; height: 36px; border-radius: 8px; }
+  .seg-field label { flex: 1; display: flex; }
+  .seg-field span { flex: 1; display: flex; align-items: center; justify-content: center; padding: 0 12px; border-radius: 6px; }
+
+  .drop { display: flex; align-items: center; gap: 14px; padding: 12px; border: 1px dashed var(--line); border-radius: 8px; cursor: pointer; transition: border-color .15s; }
+  .drop:hover, .drop.over { border-color: var(--fg); }
+  .drop img { width: 48px; height: 48px; border-radius: 10px; object-fit: contain; flex: none; }
+  .drop .hint { color: var(--muted); font-size: 12px; }
+  .drop strong { display: block; font-weight: 500; color: var(--fg); }
+  #file { display: none; }
+  .search { margin-top: 10px; }
+  .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; margin-top: 8px; max-height: 176px; overflow: auto; }
+  .results:empty { display: none; }
+  .results button { height: 52px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); transition: border-color .15s; }
+  .results button:hover, .results button.on { border-color: var(--fg); }
+  .results img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .results .note { grid-column: 1 / -1; color: var(--muted); font-size: 12px; padding: 4px 2px; }
+  .credit { margin-top: 6px; font-size: 11px; color: var(--muted); }
+  .credit a { color: inherit; }
+
+  .check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .check input { accent-color: var(--fg); width: 15px; height: 15px; margin: 0; }
+
+  .actions { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 28px 22px; border-top: 1px solid var(--line); }
+
+  #ask { z-index: 10; }
+  .ask { width: 100%; max-width: 380px; background: var(--bg); border-radius: 14px; padding: 24px 24px 20px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  .ask h3 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+  .ask p { margin: 0; color: var(--muted); line-height: 1.7; word-break: break-word; }
+  .ask .actions { padding: 20px 0 0; border: 0; }
+  .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn.danger:hover { opacity: .85; }
+  #toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+    background: var(--fg); color: var(--bg); padding: 9px 18px; border-radius: 999px; font-size: 13px;
+    transition: opacity .2s, transform .2s; max-width: calc(100% - 48px);
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast.err { background: var(--danger); color: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>快捷入口</h1>
+    <p class="sub">将 Web 应用添加到 DSM 主菜单和桌面</p>
+  </div>
+  <div class="hbtns">
+    <button class="btn" id="import">导入</button>
+    <button class="btn" id="export">导出</button>
+    <button class="btn solid" id="add">添加</button>
+  </div>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+</header>
+
+<div class="pending" id="pending" hidden>
+  <span>有改动尚未生效</span>
+  <button class="btn solid" id="apply">立即生效</button>
+</div>
+
+<div class="grid" id="list"></div>
+
+<div class="mask" id="mask">
+  <form id="form" autocomplete="off" novalidate>
+    <h2 id="formTitle">添加快捷方式</h2>
+    <div class="body">
+    <input type="hidden" name="id">
+    <div class="field">
+      <label>名称</label>
+      <input type="text" name="title" maxlength="40" placeholder="qBittorrent">
+    </div>
+    <div class="field">
+      <label>链接</label>
+      <div class="seg">
+        <label><input type="radio" name="kind" value="port" checked><span>群晖端口</span></label>
+        <label><input type="radio" name="kind" value="url"><span>完整网址</span></label>
+      </div>
+    </div>
+    <div class="field" data-kind="port">
+      <div class="addr">
+        <div><label>协议</label><div class="seg seg-field">
+          <label><input type="radio" name="protocol" value="http" checked><span>http</span></label>
+          <label><input type="radio" name="protocol" value="https"><span>https</span></label>
+        </div></div>
+        <div><label>端口</label><input type="number" name="port" min="1" max="65535" placeholder="8080"></div>
+        <div><label>路径</label><input type="text" name="path" value="/"></div>
+      </div>
+    </div>
+    <div class="field" data-kind="url" hidden>
+      <input type="text" name="url" placeholder="https://example.com/">
+    </div>
+    <div class="field">
+      <label>图标</label>
+      <div class="drop" id="drop" tabindex="0">
+        <img id="preview" alt="" src="images/default_256.png">
+        <div><strong>上传或拖入图片</strong><span class="hint">PNG / JPG / SVG，自动缩放为 256×256</span></div>
+      </div>
+      <input type="file" id="file" accept="image/*">
+      <div class="search">
+        <input type="text" id="iconQuery" placeholder="搜索图标库，如 emby、qbittorrent" autocomplete="off">
+        <div class="results" id="results"></div>
+        <div class="credit">图标来自 <a href="https://dashboardicons.com/" target="_blank" rel="noopener">dashboardicons.com</a></div>
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" name="allusers" checked> 所有用户可见</label>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" id="cancel">取消</button>
+      <button type="submit" class="btn solid">保存</button>
+    </div>
+  </form>
+</div>
+
+<div class="mask" id="ask">
+  <div class="ask" role="dialog" aria-modal="true">
+    <h3 id="askTitle"></h3>
+    <p id="askText"></p>
+    <div class="actions">
+      <button type="button" class="btn" id="askCancel">取消</button>
+      <button type="button" class="btn solid" id="askOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function () {
+  var mask = document.getElementById('mask');
+  var form = document.getElementById('form');
+  var f = form.elements;
+  var list = document.getElementById('list');
+  var preview = document.getElementById('preview');
+  var file = document.getElementById('file');
+  var drop = document.getElementById('drop');
+  var toastEl = document.getElementById('toast');
+  var icon = '';   // base64 PNG of a newly picked icon
+  var timer;
+  var items = [];
+  var pendingEl = document.getElementById('pending');
+
+  function toast(text, err) {
+    toastEl.textContent = text;
+    toastEl.className = 'show' + (err ? ' err' : '');
+    clearTimeout(timer);
+    timer = setTimeout(function () { toastEl.className = err ? 'err' : ''; }, err ? 4000 : 2500);
+  }
+
+  // DSM's CSRF token of the current session, from the DSM page that hosts this iframe.
+  function synoToken() { return window.parent.SYNO.SDS.Session.SynoToken; }
+
+  function api(action, data) {
+    var opts = { credentials: 'same-origin', headers: { 'X-SYNO-TOKEN': synoToken() } };
+    if (data) {
+      opts.method = 'POST';
+      opts.headers['Content-Type'] = 'application/x-www-form-urlencoded';
+      opts.headers['X-Desktop-Shortcuts'] = '1';
+      opts.body = new URLSearchParams(data).toString();
+    }
+    return fetch('api.cgi?action=' + action, opts).then(function (r) {
+      return r.text().then(function (t) {
+        var j;
+        try { j = JSON.parse(t); } catch (e) { throw new Error('后端返回异常（HTTP ' + r.status + '）'); }
+        if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+        return j;
+      });
+    });
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  // Address a shortcut opens: port mode uses the host DSM is currently reached by.
+  function target(it) {
+    if (it.kind === 'url') return it.url;
+    return it.protocol + '://' + window.top.location.hostname + ':' + it.port + it.path;
+  }
+
+  function render(items) {
+    list.textContent = '';
+    if (!items.length) {
+      list.appendChild(el('div', 'empty', '还没有快捷方式'));
+      return;
+    }
+    items.forEach(function (it) {
+      var card = el('div', 'card');
+      card.tabIndex = 0;
+      card.title = '打开 ' + it.title;
+      card.onclick = function () { window.open(target(it), '_blank', 'noopener'); };
+      card.onkeydown = function (e) { if (e.key === 'Enter' && e.target === card) card.onclick(); };
+      var img = el('img');
+      img.src = it.icon;
+      img.alt = '';
+      var meta = el('div', 'meta');
+      var name = el('div', 'name', it.title);
+      if (!it.allusers) name.appendChild(el('span', 'tag', '仅管理员'));
+      meta.appendChild(name);
+      var link = el('div', 'link', it.link);
+      link.title = it.link;
+      meta.appendChild(link);
+      var ops = el('div', 'ops');
+      var edit = el('button', '', '编辑');
+      edit.type = 'button';
+      edit.onclick = function (e) { e.stopPropagation(); open(it); };
+      var del = el('button', 'danger', '删除');
+      del.type = 'button';
+      del.onclick = function (e) {
+        e.stopPropagation();
+        ask({ title: '删除快捷方式', text: '确定删除「' + it.title + '」吗？点「立即生效」后从主菜单移除。', ok: '删除', danger: true }).then(function (yes) {
+          if (!yes) return;
+          api('delete', { id: it.id }).then(function () { toast('已删除'); load(); }, function (e) { toast(e.message, true); });
+        });
+      };
+      ops.appendChild(edit);
+      ops.appendChild(del);
+      card.appendChild(img);
+      card.appendChild(meta);
+      card.appendChild(ops);
+      list.appendChild(card);
+    });
+  }
+
+  function load() {
+    return api('list').then(function (j) { items = j.items; render(items); pendingEl.hidden = !j.pending; },
+      function (e) { toast(e.message, true); });
+  }
+
+  function setKind(kind) {
+    f.kind.value = kind;
+    form.querySelectorAll('[data-kind]').forEach(function (row) { row.hidden = row.getAttribute('data-kind') !== kind; });
+  }
+
+  function open(it) {
+    icon = '';
+    file.value = '';
+    document.getElementById('formTitle').textContent = it ? '编辑快捷方式' : '添加快捷方式';
+    f.id.value = it ? it.id : '';
+    f.title.value = it ? it.title : '';
+    f.protocol.value = it && it.protocol ? it.protocol : 'http';
+    f.port.value = it ? it.port : '';
+    f.path.value = it && it.path ? it.path : '/';
+    f.url.value = it ? it.url : '';
+    f.allusers.checked = it ? it.allusers : true;
+    setKind(it ? it.kind : 'port');
+    preview.src = it ? it.icon : 'images/default_256.png';
+    iconQuery.value = '';
+    results.textContent = '';
+    mask.classList.add('show');
+    form.querySelector('.body').scrollTop = 0;
+    f.title.focus();
+  }
+
+  function close() { mask.classList.remove('show'); }
+
+  // In-page confirm / notice dialog. ask({ title, text, ok, danger, cancel: false }) -> Promise<boolean>
+  var askEl = document.getElementById('ask');
+  var askOk = document.getElementById('askOk');
+  var askCancel = document.getElementById('askCancel');
+  var askDone = null;
+  function ask(o) {
+    document.getElementById('askTitle').textContent = o.title;
+    document.getElementById('askText').textContent = o.text || '';
+    askOk.textContent = o.ok || '确定';
+    askOk.className = 'btn ' + (o.danger ? 'danger' : 'solid');
+    askCancel.hidden = o.cancel === false;
+    askEl.classList.add('show');
+    askOk.focus();
+    return new Promise(function (resolve) { askDone = resolve; });
+  }
+  function askClose(result) {
+    askEl.classList.remove('show');
+    if (askDone) { askDone(result); askDone = null; }
+  }
+  askOk.onclick = function () { askClose(true); };
+  askCancel.onclick = function () { askClose(false); };
+  askEl.onclick = function (e) { if (e.target === askEl) askClose(false); };
+
+  // Scale any image to a 256x256 PNG (contained, transparent padding).
+  function pick(blob) {
+    if (!blob || !/^image\//.test(blob.type)) { toast('请选择图片文件', true); return; }
+    var img = new Image();
+    var url = URL.createObjectURL(blob);
+    img.onload = function () {
+      var c = document.createElement('canvas');
+      c.width = c.height = 256;
+      var w = img.naturalWidth || 256, h = img.naturalHeight || 256;
+      var s = Math.min(256 / w, 256 / h);
+      c.getContext('2d').drawImage(img, (256 - w * s) / 2, (256 - h * s) / 2, w * s, h * s);
+      var data = c.toDataURL('image/png');
+      preview.src = data;
+      icon = data.slice(data.indexOf(',') + 1);
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = function () { toast('无法读取这个图片', true); URL.revokeObjectURL(url); };
+    img.src = url;
+  }
+
+  file.onchange = function () { pick(file.files[0]); };
+
+  // ---- icon library search (dashboardicons.com, via jsDelivr) -------------
+  var CDN = 'https://fastly.jsdelivr.net/gh/homarr-labs/dashboard-icons';
+  var iconQuery = document.getElementById('iconQuery');
+  var results = document.getElementById('results');
+  var names = null, searchTimer;
+
+  function note(text) { results.textContent = ''; results.appendChild(el('div', 'note', text)); }
+
+  // icon names from tree.json
+  function loadNames() {
+    if (names) return Promise.resolve(names);
+    return fetch(CDN + '/tree.json').then(function (r) {
+      if (!r.ok) throw new Error();
+      return r.json();
+    }).then(function (t) {
+      names = t.png.map(function (n) { return n.replace(/\.png$/, ''); });
+      return names;
+    });
+  }
+
+  function search() {
+    var q = iconQuery.value.trim().toLowerCase();
+    if (!q) { results.textContent = ''; return; }
+    note('搜索中…');
+    loadNames().then(function (all) {
+      if (iconQuery.value.trim().toLowerCase() !== q) return;
+      var key = q.replace(/[\s_.-]+/g, '');
+      var hits = all.map(function (n) {
+        var flat = n.replace(/-/g, '');
+        var rank = flat === key ? 0 : flat.indexOf(key) === 0 ? 1 : flat.indexOf(key) > 0 ? 2 : -1;
+        return { n: n, rank: rank };
+      }).filter(function (h) { return h.rank >= 0; })
+        .sort(function (a, b) { return a.rank - b.rank || a.n.length - b.n.length || (a.n < b.n ? -1 : 1); })
+        .slice(0, 48);
+      results.textContent = '';
+      if (!hits.length) { note('没有找到「' + q + '」，可以换个关键词或自己上传'); return; }
+      hits.forEach(function (h) {
+        var b = el('button');
+        b.type = 'button';
+        b.title = h.n;
+        var img = el('img');
+        img.loading = 'lazy';
+        img.alt = h.n;
+        img.src = CDN + '/png/' + h.n + '.png';
+        b.appendChild(img);
+        b.onclick = function () {
+          results.querySelectorAll('.on').forEach(function (x) { x.classList.remove('on'); });
+          b.classList.add('on');
+          fetch(img.src).then(function (r) { if (!r.ok) throw new Error(); return r.blob(); })
+            .then(pick, function () { toast('图标下载失败', true); });
+        };
+        results.appendChild(b);
+      });
+    }, function () { note('无法连接图标库（jsDelivr）'); });
+  }
+
+  iconQuery.oninput = function () { clearTimeout(searchTimer); searchTimer = setTimeout(search, 250); };
+  iconQuery.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(searchTimer); search(); } };
+  // empty search box: start from the shortcut name
+  iconQuery.onfocus = function () {
+    if (!iconQuery.value && f.title.value.trim()) { iconQuery.value = f.title.value.trim(); search(); }
+  };
+  drop.onclick = function () { file.click(); };
+  drop.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } };
+  drop.ondragover = function (e) { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = function () { drop.classList.remove('over'); };
+  drop.ondrop = function (e) { e.preventDefault(); drop.classList.remove('over'); pick(e.dataTransfer.files[0]); };
+
+  form.querySelectorAll('input[name=kind]').forEach(function (r) { r.onchange = function () { setKind(r.value); }; });
+  document.getElementById('add').onclick = function () { open(null); };
+  document.getElementById('cancel').onclick = close;
+  mask.onclick = function (e) { if (e.target === mask) close(); };
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (askEl.classList.contains('show')) askClose(false);
+    else if (mask.classList.contains('show')) close();
+  });
+
+  form.onsubmit = function (e) {
+    e.preventDefault();
+    var data = {
+      id: f.id.value, title: f.title.value.trim(), kind: f.kind.value,
+      protocol: f.protocol.value, port: f.port.value.trim(), path: f.path.value.trim(),
+      url: f.url.value.trim(), allusers: f.allusers.checked ? 'true' : 'false'
+    };
+    if (!data.title) { toast('请填写名称', true); f.title.focus(); return; }
+    if (data.kind === 'port' && !data.port) { toast('请填写端口', true); f.port.focus(); return; }
+    if (data.kind === 'url' && !data.url) { toast('请填写网址', true); f.url.focus(); return; }
+    if (icon) data.icon = icon;
+    var btn = form.querySelector('button[type=submit]');
+    btn.disabled = true;
+    api('save', data).then(function () {
+      close();
+      toast('已保存，点「立即生效」后出现在主菜单');
+      load();
+    }, function (err) { toast(err.message, true); }).then(function () { btn.disabled = false; });
+  };
+
+  // ---- import / export (JSON, icons embedded as base64 PNG) ----------------
+  function toBase64(blob) {
+    return new Promise(function (ok, bad) {
+      var r = new FileReader();
+      r.onload = function () { ok(r.result.slice(r.result.indexOf(',') + 1)); };
+      r.onerror = bad;
+      r.readAsDataURL(blob);
+    });
+  }
+
+  document.getElementById('export').onclick = function () {
+    if (!items.length) { toast('没有可导出的快捷方式', true); return; }
+    Promise.all(items.map(function (it) {
+      var out = { title: it.title, kind: it.kind, allusers: it.allusers };
+      if (it.kind === 'url') out.url = it.url;
+      else { out.protocol = it.protocol; out.port = Number(it.port); out.path = it.path; }
+      if (!it.custom) return out;
+      return fetch('images/item_' + it.id + '_256.png', { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error(); return r.blob(); })
+        .then(toBase64)
+        .then(function (b) { out.icon = b; return out; });
+    })).then(function (list) {
+      var json = JSON.stringify({ version: 1, shortcuts: list }, null, 2);
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+      var d = new Date();
+      a.download = 'desktop-shortcuts-' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      toast('已导出 ' + list.length + ' 个快捷方式');
+    }, function () { toast('图标读取失败，导出未完成', true); });
+  };
+
+  var importFile = document.getElementById('importFile');
+  document.getElementById('import').onclick = function () { importFile.value = ''; importFile.click(); };
+  importFile.onchange = function () {
+    var picked = importFile.files[0];
+    if (!picked) return;
+    picked.text().then(function (t) {
+      var list;
+      try {
+        var j = JSON.parse(t);
+        list = j.shortcuts;
+        if (j.version !== 1 || !Array.isArray(list)) throw new Error();
+      } catch (e) { toast('不是有效的导出文件', true); return; }
+      if (!list.length) { toast('文件里没有快捷方式', true); return; }
+      var same = list.filter(function (s) { return items.some(function (it) { return it.title === s.title; }); }).length;
+      return ask({ title: '导入快捷方式', text: '将导入 ' + list.length + ' 个快捷方式' + (same ? '，其中 ' + same + ' 个同名的会被覆盖' : '') + '。', ok: '导入' })
+        .then(function (yes) { if (yes) return importList(list); });
+    });
+  };
+
+  function importList(list) {
+    var ok = 0, failed = [];
+    // one at a time: each save regenerates the DSM config
+    return list.reduce(function (chain, s) {
+      return chain.then(function () {
+        var old = items.filter(function (it) { return it.title === s.title; })[0];
+        var data = {
+          id: old ? old.id : '', title: String(s.title || '').trim(), kind: s.kind === 'url' ? 'url' : 'port',
+          protocol: s.protocol || 'http', port: s.port == null ? '' : String(s.port), path: s.path || '',
+          url: s.url || '', allusers: s.allusers === false ? 'false' : 'true'
+        };
+        if (s.icon) data.icon = s.icon;
+        return api('save', data).then(function () { ok++; }, function (e) { failed.push((s.title || '?') + '：' + e.message); });
+      });
+    }, Promise.resolve()).then(function () {
+      load();
+      if (failed.length) toast('导入 ' + ok + ' 个，失败 ' + failed.length + ' 个（' + failed[0] + (failed.length > 1 ? ' 等' : '') + '）', true);
+      else toast('已导入 ' + ok + ' 个，点「立即生效」后出现在主菜单');
+    });
+  }
+
+  // ---- apply: restart this package so DSM rebuilds its app list ----------
+  // DSM reads package menu entries only when a package starts. The restart is done through the
+  // Package Center API with the admin's own session. It runs in the DSM page (not this iframe),
+  // because stopping the package closes this window.
+  var APPLY = function (token, pkg, done) {
+    function call(method) {
+      return fetch('/webapi/entry.cgi', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-SYNO-TOKEN': token },
+        body: 'api=SYNO.Core.Package.Control&version=1&method=' + method + '&id=' + encodeURIComponent(JSON.stringify(pkg))
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j.success) throw new Error(method + ' 失败（错误码 ' + (j.error && j.error.code) + '）');
+      });
+    }
+    call('stop').then(function () { return call('start'); }).then(function () {
+      top.location.reload();
+    }, function (e) { done(e.message); });
+  };
+
+  document.getElementById('apply').onclick = function () {
+    var btn = this;
+    ask({ title: '立即生效', text: 'DSM 页面将刷新，未保存的内容会丢失。', ok: '继续' }).then(function (yes) {
+      if (yes) apply(btn);
+    });
+  };
+
+  function apply(btn) {
+    btn.disabled = true;
+    btn.textContent = '正在生效…';
+    var w = window.top;
+    // built in the DSM page's realm so it outlives this iframe (stopping the package closes it)
+    new w.Function('fn', 'token', 'pkg', 'done', 'return eval("(" + fn + ")")(token, pkg, done);')(
+      APPLY.toString(), synoToken(), 'DesktopShortcuts', function (m) {
+        btn.disabled = false;
+        btn.textContent = '立即生效';
+        ask({ title: '生效失败', text: m, ok: '知道了', cancel: false });
+      });
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

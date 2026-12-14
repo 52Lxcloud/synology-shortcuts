@@ -1,0 +1,6 @@
+#!/bin/sh
+# A real uninstall removes the shortcuts too. Upgrades run this script as well, with
+# SYNOPKG_PKG_STATUS=UPGRADE, and keep the data.
+[ "$SYNOPKG_PKG_STATUS" = UNINSTALL ] || exit 0
+rm -rf /var/packages/DesktopShortcuts/var/* 2>/dev/null
+exit 0

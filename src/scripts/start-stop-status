@@ -1,0 +1,20 @@
+#!/bin/bash
+# Nothing runs in the background. Starting the package (re)generates ui/config; DSM then
+# rebuilds its app list, which is what makes added or removed shortcuts show up.
+. "${SYNOPKG_PKGDEST:-/var/packages/DesktopShortcuts/target}/ui/lib.sh"
+RUNNING=$PKG_VAR/running
+
+case "$1" in
+    start)
+        regen
+        rm -f "$PENDING"
+        touch "$RUNNING"
+        ;;
+    stop)
+        rm -f "$RUNNING"
+        ;;
+    status)
+        [ -f "$RUNNING" ] || exit 3
+        ;;
+esac
+exit 0

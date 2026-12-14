@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#5BB4FF"/>
+      <stop offset="1" stop-color="#1D56DB"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".38"/>
+      <stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DDE8FF"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFC247"/>
+      <stop offset="1" stop-color="#FF5A36"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#06205F" flood-opacity=".38"/>
+    </filter>
+  </defs>
+  <rect x="14" y="14" width="228" height="228" rx="54" fill="url(#bg)"/>
+  <rect x="14" y="14" width="228" height="228" rx="54" fill="url(#gloss)"/>
+  <g filter="url(#shadow)">
+    <rect x="56" y="56" width="64" height="64" rx="17" fill="url(#tile)"/>
+    <rect x="136" y="56" width="64" height="64" rx="17" fill="url(#accent)"/>
+    <rect x="56" y="136" width="64" height="64" rx="17" fill="url(#tile)"/>
+    <rect x="136" y="136" width="64" height="64" rx="17" fill="url(#tile)"/>
+  </g>
+  <path d="M155 101 L181 75 M162 75 H181 V94" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

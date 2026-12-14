@@ -1,0 +1,47 @@
+name: build
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  spk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build spk
+        run: |
+          set -eu
+          version=$(sed -n 's/^version="\(.*\)"$/\1/p' src/INFO)
+          out="DesktopShortcuts-$version.spk"
+          echo "SPK=$out" >> "$GITHUB_ENV"
+
+          # files from git have no exec bit on Windows checkouts; set modes explicitly
+          find src -type d -exec chmod 755 {} +
+          find src -type f -exec chmod 644 {} +
+          chmod 755 src/scripts/* src/ui/api.cgi src/ui/lib.sh
+
+          tarx() { tar --owner=root:0 --group=root:0 --format=ustar --sort=name "$@"; }
+          mkdir build
+          tarx -czf build/package.tgz -C src ui
+          cp -r src/INFO src/scripts src/conf build/
+          cp src/ui/images/manager_64.png build/PACKAGE_ICON.PNG
+          cp src/ui/images/manager_256.png build/PACKAGE_ICON_256.PNG
+          tarx -cf "$out" -C build INFO package.tgz scripts conf PACKAGE_ICON.PNG PACKAGE_ICON_256.PNG
+          tar -tvf "$out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.SPK }}
+          path: ${{ env.SPK }}
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.SPK }}
